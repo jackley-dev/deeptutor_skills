@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guided Learning: Transformer 模型结构</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; background: #f0f2f5; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        header { background: #fff; padding: 15px 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); z-index: 10; display: flex; align-items: center; justify-content: space-between; }
+        h1 { margin: 0; font-size: 1.5rem; color: #2c3e50; }
+        .nav-tabs { display: flex; background: #fff; border-bottom: 1px solid #ddd; padding: 0 20px; overflow-x: auto; }
+        .tab { padding: 15px 20px; cursor: pointer; border-bottom: 3px solid transparent; font-weight: 500; color: #555; white-space: nowrap; transition: all 0.3s ease; }
+        .tab:hover { color: #3498db; }
+        .tab.active { border-bottom: 3px solid #3498db; color: #3498db; font-weight: bold; }
+        .content-container { flex: 1; padding: 20px; box-sizing: border-box; display: flex; justify-content: center; }
+        .iframe-wrapper { background: #fff; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); width: 100%; max-width: 1000px; height: 100%; overflow: hidden; }
+        iframe { width: 100%; height: 100%; border: none; display: block; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🤖 深度探索：Transformer 模型结构</h1>
+        <div style="color: #888; font-size: 0.9em;">DeepTutor Guided Learning</div>
+    </header>
+
+    <div class="nav-tabs" id="tabs">
+        <div class="tab active" data-src="transformer_step1.html">1. 整体架构：编码器与解码器</div>
+        <div class="tab" data-src="transformer_step2.html">2. 核心灵魂：自注意力机制</div>
+        <div class="tab" data-src="transformer_step3.html">3. 多视角观察：多头注意力</div>
+        <div class="tab" data-src="transformer_step4.html">4. 序列秩序：位置编码</div>
+    </div>
+
+    <div class="content-container">
+        <div class="iframe-wrapper">
+            <iframe id="content-frame" src="transformer_step1.html"></iframe>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const tabs = document.querySelectorAll('.tab');
+            const iframe = document.getElementById('content-frame');
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    // 移除所有 active 类
+                    tabs.forEach(t => t.classList.remove('active'));
+                    // 为当前点击的 tab 添加 active 类
+                    tab.classList.add('active');
+                    // 切换 iframe 的源地址
+                    const src = tab.getAttribute('data-src');
+                    iframe.src = src;
+                });
+            });
+        });
+    </script>
+</body>
+</html>

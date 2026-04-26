@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>4. 序列的秩序：位置编码 (Positional Encoding)</title>
+    <!-- 引入 KaTeX 用于渲染公式 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #333; max-width: 800px; margin: 0 auto; padding: 20px; box-sizing: border-box; }
+        h1, h2, h3 { color: #2c3e50; }
+        .card { background: #f8f9fa; border-radius: 8px; padding: 20px; margin-bottom: 20px; border-left: 4px solid #1abc9c; }
+        .metaphor { background: #e8f8f5; padding: 15px; border-radius: 8px; margin: 15px 0; }
+        .interactive-box { border: 1px solid #ddd; padding: 20px; border-radius: 8px; margin: 20px 0; text-align: center; }
+        .formula-box { background: #fdfefe; border: 1px solid #e1e8ed; padding: 20px; border-radius: 8px; text-align: center; margin: 20px 0; overflow-x: auto; }
+        .vector-math { display: flex; align-items: center; justify-content: center; font-size: 1.2em; margin: 20px 0; gap: 15px; flex-wrap: wrap; }
+        .vector-box { padding: 10px; border: 2px solid #ccc; border-radius: 8px; min-width: 120px; }
+        .btn { background: #1abc9c; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-size: 16px; margin: 5px; }
+        .btn:hover { background: #16a085; }
+        .misconception { display: flex; gap: 20px; margin: 20px 0; flex-wrap: wrap; }
+        .misconception > div { flex: 1; min-width: 250px; padding: 15px; border-radius: 8px; }
+        .wrong { background: #ffeeee; border: 1px solid #ffcccc; }
+        .correct { background: #eeffee; border: 1px solid #ccffcc; }
+        .quiz { background: #f9f9f9; padding: 20px; border-radius: 8px; margin-top: 20px; }
+        .quiz-option { display: block; width: 100%; text-align: left; margin: 10px 0; padding: 10px; background: white; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; }
+        .quiz-option:hover { background: #f0f0f0; }
+        #quiz-result { margin-top: 10px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <h1>4. 序列的秩序：位置编码 (Positional Encoding)</h1>
+    
+    <div class="card">
+        <h3>🎯 核心概念</h3>
+        <p>因为 Transformer 的自注意力机制是<strong>一次性处理所有单词</strong>的（没有 RNN 那种先后顺序），这就导致它成了个“路痴”——它分不清“狗咬人”和“人咬狗”的区别，因为两句话词汇完全一样，只是位置不同。为了解决这个问题，我们需要在输入中人为加入<strong>位置信息</strong>。</p>
+    </div>
+
+    <div class="metaphor">
+        <h3>💡 直觉与比喻：带有座位号的门票</h3>
+        <p>假设你举办一场音乐会，所有人（单词）同时涌入会场（模型）。如果你不给他们发座位号，他们就会乱作一团。</p>
+        <p><strong>位置编码（Positional Encoding）</strong>就像是在每个单词的门票（词向量）上，用隐形墨水写上座位号（位置向量）。这样，无论他们是一起进场还是乱序站立，保安（注意力机制）一看门票，就知道谁该排在谁前面，谁离谁有多远。</p>
+    </div>
+
+    <div class="interactive-box">
+        <h3>🎮 互动演示：词向量 + 位置编码</h3>
+        <p>点击按钮，看看位置编码是如何“加”到原本的词向量上的：</p>
+        
+        <div class="vector-math">
+            <div class="vector-box" style="background: #eef7f8;">
+                <div>词向量 (Word)</div>
+                <div>[0.2, -0.5, 0.8]</div>
+            </div>
+            <div style="font-weight: bold; color: #1abc9c;">+</div>
+            <div class="vector-box" style="background: #fdf2e9; opacity: 0.3;" id="pe-vector">
+                <div>位置编码 (PE)</div>
+                <div>[0.0, 0.0, 0.0]</div>
+            </div>
+            <div style="font-weight: bold; color: #1abc9c;">=</div>
+            <div class="vector-box" style="background: #e8f8f5;" id="final-vector">
+                <div>最终输入</div>
+                <div>[0.2, -0.5, 0.8]</div>
+            </div>
+        </div>
+        <button class="btn" id="add-pe-btn">加入位置编码</button>
+    </div>
+
+    <div class="formula-box">
+        <h3>📐 为什么用正弦和余弦函数？</h3>
+        <p>原论文使用了不同频率的 $\sin$ 和 $\cos$ 函数来生成位置向量：</p>
+        <p>$$ PE_{(pos, 2i)} = \sin(pos / 10000^{2i/d_{model}}) $$</p>
+        <p>$$ PE_{(pos, 2i+1)} = \cos(pos / 10000^{2i/d_{model}}) $$</p>
+        <p style="text-align: left; font-size: 0.9em; color: #555;">使用三角函数的好处是，对于任何固定的偏移量 $k$，$PE_{pos+k}$ 都可以表示为 $PE_{pos}$ 的线性函数。这意味着模型可以很容易地学习到<strong>相对位置</strong>的关系！</p>
+    </div>
+
+    <div class="misconception">
+        <div class="wrong">
+            <h3>❌ 常见误区</h3>
+            <p>“把位置信息拼接到词向量的末尾不就行了吗？为什么要‘相加’（Add）？”</p>
+        </div>
+        <div class="correct">
+            <h3>✅ 正确认知</h3>
+            <p>拼接会增加模型的维度，导致计算量变大。而“相加”虽然在数学上看起来像是把信息混淆了，但在高维空间中，词汇的语义信息和位置信息的子空间是近似正交的。相加不仅保持了维度不变，模型也能轻松地把它们分离并识别出来。</p>
+        </div>
+    </div>
+
+    <div class="quiz">
+        <h3>📝 快速自测</h3>
+        <p>如果 Transformer 去掉了位置编码（Positional Encoding），下面哪种情况会发生？</p>
+        <button class="quiz-option" data-correct="false">A. 模型将无法处理任何文本，直接报错。</button>
+        <button class="quiz-option" data-correct="true">B. 模型认为 "A beats B" 和 "B beats A" 表达的含义完全相同。</button>
+        <button class="quiz-option" data-correct="false">C. 模型的自注意力机制计算速度会变慢一半。</button>
+        <div id="quiz-result"></div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // 渲染数学公式
+            renderMathInElement(document.body, {
+                delimiters: [
+                    {left: '$$', right: '$$', display: true},
+                    {left: '$', right: '$', display: false}
+                ],
+                throwOnError: false
+            });
+
+            // 互动演示逻辑
+            const btn = document.getElementById('add-pe-btn');
+            const peVector = document.getElementById('pe-vector');
+            const finalVector = document.getElementById('final-vector');
+            let isAdded = false;
+
+            btn.addEventListener('click', () => {
+                if (!isAdded) {
+                    peVector.style.opacity = '1';
+                    peVector.innerHTML = '<div>位置编码 (PE)</div><div style="color:#e67e22;">[0.84, 0.54, -0.1]</div>';
+                    finalVector.innerHTML = '<div>最终输入</div><div style="color:#27ae60;">[1.04, 0.04, 0.7]</div>';
+                    finalVector.style.transform = 'scale(1.1)';
+                    setTimeout(() => finalVector.style.transform = 'scale(1)', 300);
+                    btn.innerText = '重置';
+                    isAdded = true;
+                } else {
+                    peVector.style.opacity = '0.3';
+                    peVector.innerHTML = '<div>位置编码 (PE)</div><div>[0.0, 0.0, 0.0]</div>';
+                    finalVector.innerHTML = '<div>最终输入</div><div>[0.2, -0.5, 0.8]</div>';
+                    btn.innerText = '加入位置编码';
+                    isAdded = false;
+                }
+            });
+
+            // 测验逻辑
+            const options = document.querySelectorAll('.quiz-option');
+            const resultDiv = document.getElementById('quiz-result');
+
+            options.forEach(option => {
+                option.addEventListener('click', (e) => {
+                    const isCorrect = e.target.getAttribute('data-correct') === 'true';
+                    if (isCorrect) {
+                        resultDiv.innerText = '✅ 回答正确！失去了位置信息，自注意力机制就成了一个无序的词袋模型（Bag of Words）。';
+                        resultDiv.style.color = '#27ae60';
+                    } else {
+                        resultDiv.innerText = '❌ 不正确。去掉位置编码后，模型只是失去了对语序的感知，并不会报错或变慢。';
+                        resultDiv.style.color = '#c0392b';
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>

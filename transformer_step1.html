@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1. 整体架构：编码器与解码器</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #333; max-width: 800px; margin: 0 auto; padding: 20px; box-sizing: border-box; }
+        h1, h2, h3 { color: #2c3e50; }
+        .card { background: #f8f9fa; border-radius: 8px; padding: 20px; margin-bottom: 20px; border-left: 4px solid #3498db; }
+        .metaphor { background: #e8f4f8; padding: 15px; border-radius: 8px; margin: 15px 0; }
+        .interactive-box { border: 1px solid #ddd; padding: 20px; border-radius: 8px; text-align: center; margin: 20px 0; }
+        .btn { background: #3498db; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-size: 16px; margin: 5px; }
+        .btn:hover { background: #2980b9; }
+        .misconception { display: flex; gap: 20px; margin: 20px 0; }
+        .misconception > div { flex: 1; padding: 15px; border-radius: 8px; }
+        .wrong { background: #ffeeee; border: 1px solid #ffcccc; }
+        .correct { background: #eeffee; border: 1px solid #ccffcc; }
+        .quiz { background: #f9f9f9; padding: 20px; border-radius: 8px; margin-top: 20px; }
+        .quiz-option { display: block; width: 100%; text-align: left; margin: 10px 0; padding: 10px; background: white; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; }
+        .quiz-option:hover { background: #f0f0f0; }
+        #quiz-result { margin-top: 10px; font-weight: bold; }
+        #animation-area { display: flex; justify-content: space-around; align-items: center; min-height: 150px; font-weight: bold; font-size: 1.2em; }
+        .box { padding: 20px; border-radius: 8px; color: white; transition: all 0.3s ease; }
+        .encoder-box { background: #e74c3c; }
+        .decoder-box { background: #2ecc71; }
+    </style>
+</head>
+<body>
+
+    <h1>1. 整体架构：编码器与解码器 (Encoder-Decoder)</h1>
+
+    <div class="card">
+        <h3>🎯 核心概念</h3>
+        <p>Transformer 抛弃了传统的 RNN/CNN，完全基于注意力机制。它就像一个精密的“翻译工厂”，由两大部分组成：<strong>Encoder（编码器）</strong> 和 <strong>Decoder（解码器）</strong>。</p>
+    </div>
+
+    <div class="metaphor">
+        <h3>💡 直觉与比喻：同声传译</h3>
+        <p>想象一个同声传译员在工作：</p>
+        <ul>
+            <li><strong>Encoder（听众）</strong>：负责仔细听原文，理解每一个词在整句话中的上下文和深层含义（提取特征）。</li>
+            <li><strong>Decoder（表达者）</strong>：拿到听众理解好的“语义精华”，然后结合自己刚刚已经说出去的词，一个接一个地吐出目标语言的词。</li>
+        </ul>
+    </div>
+
+    <div class="interactive-box">
+        <h3>🎮 互动演示：Transformer 的工作流</h3>
+        <p>点击按钮，观察 Encoder 和 Decoder 的职责交接。</p>
+        <div id="animation-area">
+            <div id="input-text">"我爱学习"</div>
+            <div>➡️</div>
+            <div class="box encoder-box" id="encoder">Encoder (编码器)</div>
+            <div>➡️</div>
+            <div class="box decoder-box" id="decoder" style="opacity: 0.3;">Decoder (解码器)</div>
+            <div>➡️</div>
+            <div id="output-text" style="color: #999;">(等待输出)</div>
+        </div>
+        <button class="btn" id="step-btn">开始处理</button>
+    </div>
+
+    <div class="misconception">
+        <div class="wrong">
+            <h3>❌ 常见误区</h3>
+            <p>“Transformer 还是像 RNN 一样，必须一个词一个词地输入进去处理。”</p>
+        </div>
+        <div class="correct">
+            <h3>✅ 正确认知</h3>
+            <p>Transformer 的 Encoder 是<strong>完全并行</strong>的！整句话所有的词会同时进入 Encoder，瞬间完成相互之间关系的计算，这也是它比 RNN 训练快得多的根本原因。</p>
+        </div>
+    </div>
+
+    <div class="quiz">
+        <h3>📝 快速自测</h3>
+        <p>在机器翻译任务中，Decoder 预测下一个词时，它依赖于哪些信息？</p>
+        <button class="quiz-option" data-correct="false">A. 仅依赖于 Encoder 传过来的原文特征</button>
+        <button class="quiz-option" data-correct="false">B. 仅依赖于 Decoder 之前已经生成的词</button>
+        <button class="quiz-option" data-correct="true">C. 既依赖于 Encoder 的输出，也依赖于 Decoder 自己之前生成的词</button>
+        <div id="quiz-result"></div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // 互动演示逻辑
+            const stepBtn = document.getElementById('step-btn');
+            const encoder = document.getElementById('encoder');
+            const decoder = document.getElementById('decoder');
+            const outputText = document.getElementById('output-text');
+            let step = 0;
+
+            stepBtn.addEventListener('click', () => {
+                if (step === 0) {
+                    encoder.style.transform = 'scale(1.1)';
+                    setTimeout(() => encoder.style.transform = 'scale(1)', 300);
+                    stepBtn.innerText = '传递给 Decoder';
+                    step = 1;
+                } else if (step === 1) {
+                    encoder.style.opacity = '0.5';
+                    decoder.style.opacity = '1';
+                    decoder.style.transform = 'scale(1.1)';
+                    setTimeout(() => decoder.style.transform = 'scale(1)', 300);
+                    stepBtn.innerText = '生成输出';
+                    step = 2;
+                } else if (step === 2) {
+                    outputText.style.color = '#2ecc71';
+                    outputText.innerText = '"I love learning"';
+                    stepBtn.innerText = '重置';
+                    step = 3;
+                } else {
+                    encoder.style.opacity = '1';
+                    decoder.style.opacity = '0.3';
+                    outputText.style.color = '#999';
+                    outputText.innerText = '(等待输出)';
+                    stepBtn.innerText = '开始处理';
+                    step = 0;
+                }
+            });
+
+            // 测验逻辑
+            const options = document.querySelectorAll('.quiz-option');
+            const resultDiv = document.getElementById('quiz-result');
+
+            options.forEach(option => {
+                option.addEventListener('click', (e) => {
+                    const isCorrect = e.target.getAttribute('data-correct') === 'true';
+                    if (isCorrect) {
+                        resultDiv.innerText = '✅ 回答正确！Decoder 必须结合“原文精华”和“已生成内容”来决定下一步。';
+                        resultDiv.style.color = '#27ae60';
+                    } else {
+                        resultDiv.innerText = '❌ 不完全正确。再想想 Decoder 是怎么进行“翻译”的？';
+                        resultDiv.style.color = '#c0392b';
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
